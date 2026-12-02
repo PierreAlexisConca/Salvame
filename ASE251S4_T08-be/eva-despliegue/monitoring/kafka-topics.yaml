@@ -1,0 +1,45 @@
+
+# ================================================================
+# kafka-topics.yaml
+# Topics de la aplicacion AVSA
+# Strimzi KafkaTopic CRD
+#
+# pedido-creado    : backend Spring Boot produce -> analitico consume
+# movimiento-stock : backend Spring Boot produce -> analitico consume
+#
+# 3 particiones cada uno (maximo replicas HPA del consumidor)
+# replicationFactor: 1 (solo 1 broker en este cluster)
+# ================================================================
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: pedido-creado
+  namespace: alexandraquispe-19
+  labels:
+    strimzi.io/cluster: avsa-kafka
+spec:
+  partitions: 3
+  replicas: 1
+  config:
+    # Retener 1 hora para demo (evitar que el disco se llene)
+    retention.ms: "3600000"
+    # Tamano maximo por particion: 128 MB
+    retention.bytes: "134217728"
+    # Compresion para ahorrar espacio
+    compression.type: "snappy"
+
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: movimiento-stock
+  namespace: alexandraquispe-19
+  labels:
+    strimzi.io/cluster: avsa-kafka
+spec:
+  partitions: 3
+  replicas: 1
+  config:
+    retention.ms: "3600000"
+    retention.bytes: "134217728"
+    compression.type: "snappy"

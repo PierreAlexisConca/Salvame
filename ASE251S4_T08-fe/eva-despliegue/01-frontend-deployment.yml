@@ -1,0 +1,72 @@
+﻿# ================================================================
+# Kubernetes Deployment ΓÇö Frontend React AVSA
+# Imagen: alexandraquispe/avsa-frontend:1.0
+# Nodo dedicado: avsa-role=frontend
+# Puerto: 80
+#
+# El config.js se inyecta como ConfigMap (avsa-config-js) con la
+# IP p├║blica del backend. El deploy.sh lo crea autom├íticamente.
+# ================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: avsa-frontend-19
+  namespace: alexandraquispe-19
+  labels:
+    app: avsa-frontend-19
+    component: frontend-react
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: avsa-frontend-19
+  template:
+    metadata:
+      labels:
+        app: avsa-frontend-19
+        component: frontend-react
+    spec:
+      containers:
+        - name: avsa-frontend
+          image: alexandraquispe/avsa-frontend:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+          volumeMounts:
+            - name: config-js
+              mountPath: /usr/share/nginx/html/config.js
+              subPath: config.js
+            - name: nginx-proxy
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 15
+      volumes:
+        - name: config-js
+          configMap:
+            name: avsa-config-js
+        - name: nginx-proxy
+          configMap:
+            name: avsa-nginx-proxy

@@ -1,0 +1,49 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: avsa-frontend-19
+  namespace: alexandraquispe-19
+  labels:
+    app: avsa-frontend-19
+    component: frontend-react
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: avsa-frontend-19
+  template:
+    metadata:
+      labels:
+        app: avsa-frontend-19
+        component: frontend-react
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: avsa-role
+                    operator: In
+                    values:
+                      - frontend
+      containers:
+        - name: avsa-frontend
+          image: alexandraquispe/avsa-frontend:latest
+          imagePullPolicy: Always
+          env:
+            # "/" = same-origin: las rutas /api, /v1/api y /api/v1/analytics
+            # se resuelven mediante el Nginx del propio pod.
+            - name: API_URL
+              value: "/"
+            - name: ANALYTICS_URL
+              value: "/"
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"

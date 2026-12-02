@@ -1,0 +1,3514 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Backend Analítico ASE251S4_T08_ba",
+    "description": "\n    ## 🚀 Servicios analíticos orientados a la toma de decisiones empresariales\n\n    Documentación oficial de los servicios analíticos desarrollados mediante pipelines de agregación MongoDB para el proyecto **ASE251S4_T08_ba** (Valle Grande).\n\n    ### 🏗️ Arquitectura en Capas\n    ```\n    routes → services → repositories → database\n    ```\n\n    ### 📦 Stack Tecnológico\n    - **FastAPI** + **Uvicorn** para API REST asíncrona\n    - **Motor/PyMongo** para MongoDB (agregaciones analíticas)\n    - **PyODBC** para SQL Server (consultas transaccionales)\n\n    ### 📝 Formato de Respuesta Estándar\n    ```json\n    {\n      \"status\": \"success\",\n      \"timestamp\": \"2026-11-07T16:20:00Z\",\n      \"count\": 3,\n      \"data\": [...]\n    }\n    ```\n    ",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/analytics/agroquimicos/ranking-fabricantes": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "2. Ranking Analítico de Fabricantes de Agroquímicos",
+        "description": "Analiza la oferta de marcas/proveedores en agroquímicos activos.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría (HERBICIDE, INSECTICIDE, etc.)    - `fabricante`: Filtrar por fabricante específico    - `ingredienteActivo`: Filtrar por ingrediente activo    - `carenciaMin`: Días de carencia mínimos    - `carenciaMax`: Días de carencia máximos    - `dosisMin`: Dosis mínima (L/ha o kg/ha)    - `dosisMax`: Dosis máxima (L/ha o kg/ha)    **Métricas retornadas:**    - fabricante: Marca o laboratorio    - totalProductos: Cantidad de agroquímicos registrados    - categoriasManejadas: Familias de pesticidas/fertilizantes    - carenciaPromedioDias: Promedio de espera fitosanitaria SENASA    - dosisMaximaPromedio: Dosis media aplicada por hectárea    *Permite evaluar concentración de compras por fabricante y regulación sanitaria.*",
+        "operationId": "get_ranking_fabricantes_api_v1_analytics_agroquimicos_ranking_fabricantes_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "fabricante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Fabricante o laboratorio",
+              "title": "Fabricante"
+            },
+            "description": "Fabricante o laboratorio",
+            "example": "Bayer CropScience"
+          },
+          {
+            "name": "ingredienteActivo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Ingrediente activo",
+              "title": "Ingredienteactivo"
+            },
+            "description": "Ingrediente activo",
+            "example": "Glifosato"
+          },
+          {
+            "name": "carenciaMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia mínimos",
+              "title": "Carenciamin"
+            },
+            "description": "Días de carencia mínimos"
+          },
+          {
+            "name": "carenciaMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia máximos",
+              "title": "Carenciamax"
+            },
+            "description": "Días de carencia máximos"
+          },
+          {
+            "name": "dosisMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Dosis mínima (L/ha o kg/ha)",
+              "title": "Dosismin"
+            },
+            "description": "Dosis mínima (L/ha o kg/ha)"
+          },
+          {
+            "name": "dosisMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Dosis máxima (L/ha o kg/ha)",
+              "title": "Dosismax"
+            },
+            "description": "Dosis máxima (L/ha o kg/ha)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/por-categoria": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "7. Distribución de Agroquímicos por Categoría Fitosanitaria",
+        "description": "Analiza la composición del portafolio de productos fitosanitarios.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría específica    - `fabricante`: Filtrar por fabricante    - `ingredienteActivo`: Filtrar por ingrediente activo    - `carenciaMin`: Días de carencia mínimos    - `carenciaMax`: Días de carencia máximos    **Métricas retornadas:**    - categoria: Tipo de agroquímico    - totalProductos: Cantidad de productos activos    - dosisPromedioHa: Dosis promedio por hectárea    - carenciaPromedioDias: Tiempo promedio de espera SENASA    *Permite evaluar el balance del portafolio y composición de productos fitosanitarios.*",
+        "operationId": "get_agroquimicos_por_categoria_api_v1_analytics_agroquimicos_por_categoria_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "fabricante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Fabricante o laboratorio",
+              "title": "Fabricante"
+            },
+            "description": "Fabricante o laboratorio",
+            "example": "Bayer CropScience"
+          },
+          {
+            "name": "ingredienteActivo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Ingrediente activo",
+              "title": "Ingredienteactivo"
+            },
+            "description": "Ingrediente activo",
+            "example": "Glifosato"
+          },
+          {
+            "name": "carenciaMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia mínimos",
+              "title": "Carenciamin"
+            },
+            "description": "Días de carencia mínimos"
+          },
+          {
+            "name": "carenciaMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia máximos",
+              "title": "Carenciamax"
+            },
+            "description": "Días de carencia máximos"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/vencimiento-senasa": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "8. Alerta de Vencimiento de Registros SENASA",
+        "description": "Identifica agroquímicos cuyo registro SENASA vence pronto.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `fabricante`: Filtrar por fabricante    - `diasVencimiento`: Días para vencimiento (default: 180)    **Métricas retornadas:**    - nombreComercial / fabricante / categoria    - registroSenasa: Número oficial SENASA    - fechaVencimiento: Fecha de expiración    - diasParaVencer: Días restantes    - estadoAlerta: URGENTE (<=30), ATENCION (<=90), PROXIMAMENTE (<=180)    *Control regulatorio preventivo para evitar comercialización sin registro vigente.*",
+        "operationId": "get_vencimiento_senasa_api_v1_analytics_agroquimicos_vencimiento_senasa_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "fabricante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Fabricante o laboratorio",
+              "title": "Fabricante"
+            },
+            "description": "Fabricante o laboratorio",
+            "example": "Bayer CropScience"
+          },
+          {
+            "name": "diasVencimiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 0,
+              "description": "Ventana de alerta en días (0-365).",
+              "default": 180,
+              "title": "Diasvencimiento"
+            },
+            "description": "Ventana de alerta en días (0-365).",
+            "example": 180
+          },
+          {
+            "name": "anioVencimiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año de vencimiento SENASA (1900-2100).",
+              "title": "Aniovencimiento"
+            },
+            "description": "Año de vencimiento SENASA (1900-2100).",
+            "example": 2027
+          },
+          {
+            "name": "mesVencimiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes de vencimiento SENASA (1-12). Requiere anioVencimiento.",
+              "title": "Mesvencimiento"
+            },
+            "description": "Mes de vencimiento SENASA (1-12). Requiere anioVencimiento.",
+            "example": 3
+          },
+          {
+            "name": "fechaVencimientoDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha mínima de vencimiento SENASA (YYYY-MM-DD).",
+              "title": "Fechavencimientodesde"
+            },
+            "description": "Fecha mínima de vencimiento SENASA (YYYY-MM-DD).",
+            "example": "2027-01-01"
+          },
+          {
+            "name": "fechaVencimientoHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha máxima de vencimiento SENASA (YYYY-MM-DD).",
+              "title": "Fechavencimientohasta"
+            },
+            "description": "Fecha máxima de vencimiento SENASA (YYYY-MM-DD).",
+            "example": "2027-03-31"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/ingredientes-activos": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "9. Ranking de Ingredientes Activos Más Utilizados",
+        "description": "Analiza los principios activos con mayor presencia en el portafolio (Top 20).    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `fabricante`: Filtrar por fabricante    - `ingredienteActivo`: Filtrar por ingrediente específico    **Métricas retornadas:**    - ingredienteActivo: Compuesto químico o biológico base    - totalFormulaciones: Productos que contienen ese ingrediente    - totalCategorias: Diversidad de usos fitosanitarios    - totalFabricantes: Cantidad de proveedores    - carenciaPromedioDias: Tiempo promedio de espera antes de cosecha    *Evalúa la diversificación de principios activos y dependencia de compuestos específicos.*",
+        "operationId": "get_ingredientes_activos_api_v1_analytics_agroquimicos_ingredientes_activos_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "fabricante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Fabricante o laboratorio",
+              "title": "Fabricante"
+            },
+            "description": "Fabricante o laboratorio",
+            "example": "Bayer CropScience"
+          },
+          {
+            "name": "ingredienteActivo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Ingrediente activo",
+              "title": "Ingredienteactivo"
+            },
+            "description": "Ingrediente activo",
+            "example": "Glifosato"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/carencia-por-categoria": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "10. Análisis de Tiempos de Carencia Fitosanitaria por Categoría",
+        "description": "Compara los períodos de carencia (días antes de cosecha) por tipo de agroquímico.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría específica    - `fabricante`: Filtrar por fabricante    - `carenciaMin`: Días de carencia mínimos    - `carenciaMax`: Días de carencia máximos    **Métricas retornadas:**    - categoria: Tipo fitosanitario    - carenciaMinima / carenciaMaxima: Rango de días    - carenciaPromedio: Promedio de días de carencia    - totalProductos: Cantidad de productos    - rangoCarencia: Rango textual del período de espera    *Útil para planificación de cosecha y cumplimiento de normativas fitosanitarias SENASA.*",
+        "operationId": "get_carencia_por_categoria_api_v1_analytics_agroquimicos_carencia_por_categoria_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "fabricante",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 150,
+              "description": "Fabricante o laboratorio",
+              "title": "Fabricante"
+            },
+            "description": "Fabricante o laboratorio",
+            "example": "Bayer CropScience"
+          },
+          {
+            "name": "carenciaMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia mínimos",
+              "title": "Carenciamin"
+            },
+            "description": "Días de carencia mínimos"
+          },
+          {
+            "name": "carenciaMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Días de carencia máximos",
+              "title": "Carenciamax"
+            },
+            "description": "Días de carencia máximos"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/dosificacion-por-tipo": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "11. Análisis de Dosificación y Costos de Aplicación por Tipo",
+        "description": "Analiza las dosis de aplicación por categoría fitosanitaria.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `dosisMin`: Dosis mínima (L/ha o kg/ha)    - `dosisMax`: Dosis máxima (L/ha o kg/ha)    **Métricas retornadas:**    - categoria: Tipo de agroquímico    - dosisMinima / dosisMaxima: Rango de dosis    - dosisPromedio: Dosis promedio de aplicación    - totalProductos: Cantidad de productos analizados    - unidadMedida: kg/ha para fertilizantes, L/ha para fitosanitarios    *Optimización de costos operativos y planificación de compras por hectárea cultivada.*",
+        "operationId": "get_dosificacion_por_tipo_api_v1_analytics_agroquimicos_dosificacion_por_tipo_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "dosisMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Dosis mínima (L/ha o kg/ha)",
+              "title": "Dosismin"
+            },
+            "description": "Dosis mínima (L/ha o kg/ha)"
+          },
+          {
+            "name": "dosisMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Dosis máxima (L/ha o kg/ha)",
+              "title": "Dosismax"
+            },
+            "description": "Dosis máxima (L/ha o kg/ha)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/aplicaciones-periodo": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "19. [NEW] Aplicaciones de Agroquímicos por Período",
+        "description": "Analiza aplicaciones de agroquímicos en campo por período.    **Filtros disponibles (todos opcionales):**    - `fechaDesde`: Fecha de inicio del período (YYYY-MM-DD)    - `fechaHasta`: Fecha de fin del período (YYYY-MM-DD)    - `estado`: Estado de la aplicación (SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED)    - `campoNombre`: Nombre del campo o parcela    - `categoria`: Categoría del agroquímico aplicado    **Métricas retornadas:**    - applicationNumber / fieldName: Identificación    - areaHectares: Área tratada en hectáreas    - applicationDate / responsible / status    - totalProducts / totalCost: Productos aplicados y costo (S/)    - temperatureCelsius / humidityPercentage: Condiciones climáticas    **Fuente de datos:** Tabla `agrochemical_applications` en SQL Server    *Permite monitorear la actividad de aplicación en campo y sus costos asociados.*",
+        "operationId": "get_aplicaciones_periodo_api_v1_analytics_agroquimicos_aplicaciones_periodo_get",
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(SCHEDULED|IN_PROCESS|COMPLETED|CANCELLED)$",
+              "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+            "example": "COMPLETED"
+          },
+          {
+            "name": "campoNombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+              "title": "Camponombre"
+            },
+            "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+            "example": "Campo Norte"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Límite de resultados (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Límite de resultados (1-100).",
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/mas-utilizados-campo": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "20. [NEW] Agroquímicos Más Utilizados en Campo",
+        "description": "Muestra qué agroquímicos se aplican con mayor frecuencia en campo.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría fitosanitaria    - `fechaDesde`: Fecha de inicio del período (YYYY-MM-DD)    - `fechaHasta`: Fecha de fin del período (YYYY-MM-DD)    - `limit`: Límite de resultados (default: 20)    **Métricas retornadas:**    - agrochemicalId / agrochemicalName / category    - frecuenciaUso: Número de veces aplicado    - dosisPromedio: Dosis promedio aplicada    - hectareasTotales: Hectáreas totales tratadas    - costoTotal: Costo total acumulado de aplicación (S/)    - unitMeasure: Unidad de medida (L/ha, kg/ha)    **Fuente de datos:** Tabla `agrochemical_application_details` en SQL Server    *Identifica los productos más demandados para optimizar inventarios de agroquímicos.*",
+        "operationId": "get_agroquimicos_mas_utilizados_campo_api_v1_analytics_agroquimicos_mas_utilizados_campo_get",
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(SCHEDULED|IN_PROCESS|COMPLETED|CANCELLED)$",
+              "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+            "example": "COMPLETED"
+          },
+          {
+            "name": "campoNombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+              "title": "Camponombre"
+            },
+            "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+            "example": "Campo Norte"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Límite de resultados (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Límite de resultados (1-100).",
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/eficiencia-aplicaciones": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "21. [NEW] Eficiencia de Aplicaciones por Categoría",
+        "description": "Analiza eficiencia de costos y patrones de dosificación por categoría fitosanitaria.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría específica    - `fechaDesde`: Fecha de inicio del período (YYYY-MM-DD)    - `fechaHasta`: Fecha de fin del período (YYYY-MM-DD)    **Métricas retornadas:**    - category: Categoría del agroquímico    - numeroAplicaciones: Cantidad de aplicaciones realizadas    - dosisPromedio: Dosis promedio aplicada    - desviacionDosis: Desviación estándar de dosis (consistencia)    - costoPromedioHa: Costo promedio por hectárea (S/)    - hectareasTotales: Hectáreas totales tratadas    - costoTotal: Costo total de aplicaciones (S/)    **Fuente de datos:** Tablas `agrochemical_application_details` y `agrochemical_applications` en SQL Server    *Optimiza costos de aplicación y detecta inconsistencias en dosificación.*",
+        "operationId": "get_eficiencia_aplicaciones_api_v1_analytics_agroquimicos_eficiencia_aplicaciones_get",
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(SCHEDULED|IN_PROCESS|COMPLETED|CANCELLED)$",
+              "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+            "example": "COMPLETED"
+          },
+          {
+            "name": "campoNombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+              "title": "Camponombre"
+            },
+            "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+            "example": "Campo Norte"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agroquimicos/historial-campo": {
+      "get": {
+        "tags": [
+          "Agroquímicos"
+        ],
+        "summary": "22. [NEW] Historial de Aplicaciones por Campo",
+        "description": "Muestra el historial de aplicaciones agrupado por campo o parcela.    **Filtros disponibles (todos opcionales):**    - `campoNombre`: Nombre del campo o parcela    - `fechaDesde`: Fecha de inicio del período (YYYY-MM-DD)    - `fechaHasta`: Fecha de fin del período (YYYY-MM-DD)    - `estado`: Estado de la aplicación    **Métricas retornadas:**    - fieldName: Nombre del campo    - totalAplicaciones: Total de aplicaciones realizadas    - hectareasTratadas: Hectáreas totales tratadas    - costoTotal: Costo total acumulado (S/)    - primeraAplicacion / ultimaAplicacion: Rango temporal    - categoriasDiferentes: Cantidad de categorías diferentes aplicadas    **Fuente de datos:** Tabla `agrochemical_applications` en SQL Server    *Permite el seguimiento del historial de tratamientos por campo para cumplimiento regulatorio.*",
+        "operationId": "get_historial_campo_api_v1_analytics_agroquimicos_historial_campo_get",
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "campoNombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+              "title": "Camponombre"
+            },
+            "description": "Nombre o parte del nombre del campo/parcela (búsqueda parcial).",
+            "example": "Campo Norte"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(SCHEDULED|IN_PROCESS|COMPLETED|CANCELLED)$",
+              "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado de aplicación. Valores: SCHEDULED, IN_PROCESS, COMPLETED, CANCELLED.",
+            "example": "COMPLETED"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(HERBICIDE|INSECTICIDE|FUNGICIDE|FERTILIZER|BIOSTIMULANT)$",
+              "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+              "title": "Categoria"
+            },
+            "description": "Categoría fitosanitaria. Valores: HERBICIDE, INSECTICIDE, FUNGICIDE, FERTILIZER, BIOSTIMULANT.",
+            "example": "HERBICIDE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/kpis": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "4. KPIs Generales de Cartera de Clientes",
+        "description": "Genera indicadores clave de negocio sobre la cartera de clientes.    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país específico    - `ciudad`: Filtrar por ciudad    - `tipoCliente`: Filtrar por tipo (exportador, importador, etc.)    - `activo`: Filtrar por estado (true/false)    **Métricas retornadas:**    - totalClientes: Clientes registrados    - clientesActivos / clientesInactivos: Estado actual    - totalPaises: Diversidad geográfica    - totalTiposCliente: Variedad de segmentos    - tasaActividad: Porcentaje de activos (%)    *Visión ejecutiva para decisiones sobre expansión y retención.*",
+        "operationId": "get_kpis_clientes_api_v1_analytics_clientes_kpis_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/por-pais": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "5. Distribución Analítica de Clientes por País",
+        "description": "Agrupa clientes activos por país de origen para análisis de cobertura geográfica.    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país específico    - `ciudad`: Filtrar por ciudad    - `tipoCliente`: Filtrar por tipo de cliente    - `activo`: Filtrar por estado activo    **Métricas retornadas:**    - pais: País de sede o registro    - totalClientes: Cantidad de clientes activos por país    Ordenado de mayor a menor concentración geográfica.    *Asistencia en decisiones sobre mercados objetivo y expansión internacional.*",
+        "operationId": "get_clientes_por_pais_api_v1_analytics_clientes_por_pais_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/por-tipo": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "6. Segmentación Analítica de Clientes por Tipo Comercial",
+        "description": "Segmenta la cartera de clientes activos por clasificación comercial.    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país    - `ciudad`: Filtrar por ciudad    - `tipoCliente`: Filtrar por tipo específico    - `activo`: Filtrar por estado activo    **Métricas retornadas:**    - tipoCliente: Segmento comercial    - totalClientes: Cantidad de clientes activos    - porcentaje: Peso porcentual del segmento    Ordenado por mayor volumen de clientes.    *Permite decisiones sobre estrategias de ventas diferenciadas por tipo.*",
+        "operationId": "get_clientes_por_tipo_api_v1_analytics_clientes_por_tipo_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/por-ciudad": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "16. Distribución de Clientes por Ciudad/Región",
+        "description": "Agrupa clientes activos por ubicación geográfica (país + ciudad).    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país    - `ciudad`: Filtrar por ciudad específica    - `tipoCliente`: Filtrar por tipo de cliente    - `activo`: Filtrar por estado activo    **Métricas retornadas:**    - pais / ciudad: Ubicación geográfica    - totalClientes: Cantidad de clientes activos    - porcentaje: Peso sobre total (%)    Ordenado por mayor concentración de clientes por ciudad.    *Planificación de rutas comerciales, logística y expansión territorial.*",
+        "operationId": "get_clientes_por_ciudad_api_v1_analytics_clientes_por_ciudad_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/top-potencial": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "15. Top Clientes con Mayor Potencial Comercial",
+        "description": "Cruza ficha maestra del cliente con historial transaccional.    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país    - `ciudad`: Filtrar por ciudad    - `tipoCliente`: Filtrar por tipo de cliente    - `activo`: Filtrar por estado activo    **Métricas retornadas:**    - montoTotalComprado / ticketPromedio: Valor y ticket medio (S/)    - totalPedidos / pedidosEntregados: Frecuencia y cumplimiento    - diasDesdeUltimoPedido: Recencia de compra    - segmentoPotencial: VIP (>=S/ 50 000), ALTO, MEDIO, BAJO    - indicePotencial: Métrica compuesta de monto y frecuencia    *Prioriza la cartera comercial para fidelización y asignación de fuerza de ventas.*",
+        "operationId": "get_top_clientes_potencial_api_v1_analytics_clientes_top_potencial_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país",
+            "example": "Perú"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad",
+            "example": "Lima"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente",
+            "example": "exportador"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo",
+            "example": true
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(PENDING|CONFIRMED|IN_PROCESS|DELIVERED|CANCELLED)$",
+              "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+            "example": "DELIVERED"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/clientes/gasto-promedio": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "6. Segmentación Analítica de Clientes por Rango de Gasto Promedio",
+        "description": "Segmenta la cartera de clientes en rangos de gasto promedio para identificar    VIPs, clientes medianos, pequeños y potenciales de crecimiento.    **Filtros disponibles (todos opcionales):**    - `pais`: Filtrar por país    - `ciudad`: Filtrar por ciudad    - `tipoCliente`: Filtrar por tipo comercial (Agricultor, Distribuidor, etc.)    - `activo`: Filtrar por estado activo (default: true)    **Métricas retornadas por Segmento:**    - rangoGasto: Categoría (VIP ≥S/50k, ALTO S/15k-50k, MEDIO S/5k-15k, BAJO <S/5k)    - totalClientes: Cantidad de clientes en el segmento    - montoPromedioSegmento: Gasto promedio en soles peruanos    - montoTotalSegmento: Gasto total acumulado del segmento    - porcentaje: Participación porcentual en la cartera    *Orienta estrategias comerciales diferenciadas por segmento de valor.*",
+        "operationId": "get_clientes_por_gasto_promedio_api_v1_analytics_clientes_gasto_promedio_get",
+        "parameters": [
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por país",
+              "title": "Pais"
+            },
+            "description": "Filtrar por país",
+            "example": "Perú"
+          },
+          {
+            "name": "ciudad",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por ciudad",
+              "title": "Ciudad"
+            },
+            "description": "Filtrar por ciudad",
+            "example": "Lima"
+          },
+          {
+            "name": "tipoCliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por tipo de cliente",
+              "title": "Tipocliente"
+            },
+            "description": "Filtrar por tipo de cliente",
+            "example": "exportador"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtrar por estado activo",
+              "default": true,
+              "title": "Activo"
+            },
+            "description": "Filtrar por estado activo",
+            "example": true
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(PENDING|CONFIRMED|IN_PROCESS|DELIVERED|CANCELLED)$",
+              "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+            "example": "DELIVERED"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/pedidos/por-cliente": {
+      "get": {
+        "tags": [
+          "Pedidos"
+        ],
+        "summary": "17. Análisis de Pedidos por Cliente con Tasa de Cumplimiento",
+        "description": "Consolida el historial de pedidos por cliente.    **Filtros disponibles (todos opcionales):**    - `customerId`: ID específico del cliente    - `montoMin`: Monto mínimo del pedido (S/)    - `montoMax`: Monto máximo del pedido (S/)    **Métricas retornadas:**    - totalPedidos / montoTotal / ticketPromedio: Volumen y valor facturado (S/)    - pedidosEntregados / pedidosCancelados: Estado operativo    - tasaCumplimiento: Porcentaje de pedidos entregados    - primerPedido / ultimoPedido: Antigüedad y recencia de la relación comercial    *Evalúa concentración de ventas, cumplimiento logístico y riesgo de abandono.*",
+        "operationId": "get_pedidos_por_cliente_api_v1_analytics_pedidos_por_cliente_get",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 100,
+              "description": "ID del cliente en MongoDB",
+              "title": "Customerid"
+            },
+            "description": "ID del cliente en MongoDB",
+            "example": "650f1a2b3c4d5e6f7a8b9c21"
+          },
+          {
+            "name": "montoMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Monto mínimo del pedido (S/)",
+              "title": "Montomin"
+            },
+            "description": "Monto mínimo del pedido (S/)",
+            "example": 100.0
+          },
+          {
+            "name": "montoMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Monto máximo del pedido (S/)",
+              "title": "Montomax"
+            },
+            "description": "Monto máximo del pedido (S/)",
+            "example": 50000.0
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(PENDING|CONFIRMED|IN_PROCESS|DELIVERED|CANCELLED)$",
+              "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+              "title": "Estado"
+            },
+            "description": "Estado del pedido. Valores: PENDING, CONFIRMED, IN_PROCESS, DELIVERED, CANCELLED.",
+            "example": "DELIVERED"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/productos/resumen-categoria": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "1. Resumen Analítico de Productos por Categoría",
+        "description": "Agrupa los productos activos por categoría generando indicadores clave.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría específica    - `origen`: Filtrar por origen (Nacional/Importado)    - `precioMin`: Precio unitario mínimo (S/)    - `precioMax`: Precio unitario máximo (S/)    - `stockMin`: Stock mínimo de unidades    - `stockMax`: Stock máximo de unidades    **Métricas retornadas:**    - totalProductos: Cantidad de productos    - stockTotal: Suma del stock disponible    - valorTotalInventario: Valoración económica (S/)    - precioPromedio: Precio unitario promedio    - productosStockBajo: Productos en nivel crítico    *Orientado a decisiones sobre valoración de inventario y rotación.*",
+        "operationId": "get_resumen_productos_categoria_api_v1_analytics_productos_resumen_categoria_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por categoría de producto",
+              "title": "Categoria"
+            },
+            "description": "Filtrar por categoría de producto"
+          },
+          {
+            "name": "origen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por origen del producto",
+              "title": "Origen"
+            },
+            "description": "Filtrar por origen del producto"
+          },
+          {
+            "name": "precioMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio mínimo (S/)",
+              "title": "Preciomin"
+            },
+            "description": "Precio mínimo (S/)"
+          },
+          {
+            "name": "precioMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio máximo (S/)",
+              "title": "Preciomax"
+            },
+            "description": "Precio máximo (S/)"
+          },
+          {
+            "name": "stockMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Stock mínimo",
+              "title": "Stockmin"
+            },
+            "description": "Stock mínimo"
+          },
+          {
+            "name": "stockMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Stock máximo",
+              "title": "Stockmax"
+            },
+            "description": "Stock máximo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/inventario/alerta-reabastecimiento": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "3. Alerta Analítica de Reabastecimiento Crítico de Inventario",
+        "description": "Filtra productos cuyo `stockActual` es menor o igual a su `stockMinimo`.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `origen`: Filtrar por origen    - `precioMin`: Precio mínimo (S/)    - `precioMax`: Precio máximo (S/)    **Métricas retornadas:**    - deficitStock: Unidades faltantes    - costoReabastecimientoEstimado: Presupuesto estimado (S/)    - nivelRiesgo: CRITICO (stock 0), ALTO (<50% mínimo), MEDIO    *Asistencia directa en decisiones de abastecimiento y gestión presupuestaria.*",
+        "operationId": "get_alerta_reabastecimiento_api_v1_analytics_inventario_alerta_reabastecimiento_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por categoría de producto",
+              "title": "Categoria"
+            },
+            "description": "Filtrar por categoría de producto"
+          },
+          {
+            "name": "origen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por origen del producto",
+              "title": "Origen"
+            },
+            "description": "Filtrar por origen del producto"
+          },
+          {
+            "name": "precioMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio mínimo (S/)",
+              "title": "Preciomin"
+            },
+            "description": "Precio mínimo (S/)"
+          },
+          {
+            "name": "precioMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio máximo (S/)",
+              "title": "Preciomax"
+            },
+            "description": "Precio máximo (S/)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/productos/mayor-valor-stock": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "13. Ranking de Productos con Mayor Valor de Stock",
+        "description": "Ordena productos activos por valor económico de inventario (Top 15).    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `origen`: Filtrar por origen    - `precioMin`: Precio mínimo (S/)    - `precioMax`: Precio máximo (S/)    **Métricas retornadas:**    - valorStock: stockActual × precioUnitario (S/)    - participacion: Peso sobre valor total (%)    - ranking: Posición del producto    *Priorización de capital inmovilizado y protección del inventario de mayor valor.*",
+        "operationId": "get_productos_mayor_valor_stock_api_v1_analytics_productos_mayor_valor_stock_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por categoría de producto",
+              "title": "Categoria"
+            },
+            "description": "Filtrar por categoría de producto"
+          },
+          {
+            "name": "origen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por origen del producto",
+              "title": "Origen"
+            },
+            "description": "Filtrar por origen del producto"
+          },
+          {
+            "name": "precioMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio mínimo (S/)",
+              "title": "Preciomin"
+            },
+            "description": "Precio mínimo (S/)"
+          },
+          {
+            "name": "precioMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio máximo (S/)",
+              "title": "Preciomax"
+            },
+            "description": "Precio máximo (S/)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/productos/por-origen": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "14. Distribución de Productos por Origen",
+        "description": "Agrupa productos activos por zona de procedencia.    **Filtros disponibles (todos opcionales):**    - `categoria`: Filtrar por categoría    - `origen`: Filtrar por origen específico    - `precioMin`: Precio mínimo (S/)    - `precioMax`: Precio máximo (S/)    **Métricas retornadas:**    - totalProductos: Cantidad por origen    - stockTotal: Existencias por origen    - valorTotalStock: Valor económico (S/)    - precioPromedio: Precio medio por origen    - participacion: Peso sobre total (%)    *Diversificación de abastecimiento y evaluación de riesgo logístico por zona.*",
+        "operationId": "get_productos_por_origen_api_v1_analytics_productos_por_origen_get",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por categoría de producto",
+              "title": "Categoria"
+            },
+            "description": "Filtrar por categoría de producto"
+          },
+          {
+            "name": "origen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Filtrar por origen del producto",
+              "title": "Origen"
+            },
+            "description": "Filtrar por origen del producto"
+          },
+          {
+            "name": "precioMin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio mínimo (S/)",
+              "title": "Preciomin"
+            },
+            "description": "Precio mínimo (S/)"
+          },
+          {
+            "name": "precioMax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Precio máximo (S/)",
+              "title": "Preciomax"
+            },
+            "description": "Precio máximo (S/)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/inventario/rotacion": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "12. Rotación de Inventario en los Últimos 90 Días",
+        "description": "Calcula rotación real de cada producto con movimientos valorados.    **Filtros disponibles (todos opcionales):**    - `productId`: ID específico del producto    **Métricas retornadas:**    - entradas90Dias / salidas90Dias: Unidades movilizadas    - valorSalidas90Dias: Valor económico despachado (S/)    - rotacion: Salidas / stock actual    - clasificacionRotacion: ALTA (>=1), MEDIA (>=0.3), BAJA    - movimientos90Dias / ultimoMovimiento: Actividad reciente    *Detecta capital inmovilizado y prioriza liquidación o reposición.*",
+        "operationId": "get_rotacion_inventario_api_v1_analytics_inventario_rotacion_get",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 100,
+              "description": "ID del producto en MongoDB",
+              "title": "Productid"
+            },
+            "description": "ID del producto en MongoDB",
+            "example": "650f1a2b3c4d5e6f7a8b9c01"
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "tipoMovimiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(IN|OUT)$",
+              "description": "Tipo de movimiento. Valores: IN (entrada), OUT (salida).",
+              "title": "Tipomovimiento"
+            },
+            "description": "Tipo de movimiento. Valores: IN (entrada), OUT (salida).",
+            "example": "OUT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/inventario/movimientos-valorados": {
+      "get": {
+        "tags": [
+          "Productos"
+        ],
+        "summary": "18. Movimientos de Stock Valorados por Producto",
+        "description": "Valoriza entradas y salidas de almacén por producto.    **Filtros disponibles (todos opcionales):**    - `productId`: ID específico del producto    **Métricas retornadas:**    - entradas / salidas: Unidades movilizadas    - valorEntradas / valorSalidas: Valor económico (S/)    - valorNeto: Diferencia valorizada (entradas - salidas)    - estadoBalance: SUPERAVIT (neto >= 0) / DEFICIT    - totalMovimientos / ultimoMovimiento: Intensidad y recencia    *Control del flujo valorizado del almacén y detección de desbalances.*",
+        "operationId": "get_movimientos_stock_valorados_api_v1_analytics_inventario_movimientos_valorados_get",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 100,
+              "description": "ID del producto en MongoDB",
+              "title": "Productid"
+            },
+            "description": "ID del producto en MongoDB",
+            "example": "650f1a2b3c4d5e6f7a8b9c01"
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 1900,
+              "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+              "title": "Anio"
+            },
+            "description": "Año del período (1900-2100). Con `mes` se normaliza a un rango de fechas.",
+            "example": 2026
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Mes del período (1-12). Requiere `anio`.",
+              "title": "Mes"
+            },
+            "description": "Mes del período (1-12). Requiere `anio`.",
+            "example": 11
+          },
+          {
+            "name": "fechaDesde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+              "title": "Fechadesde"
+            },
+            "description": "Fecha de inicio en formato ISO (YYYY-MM-DD).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "fechaHasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+              "title": "Fechahasta"
+            },
+            "description": "Fecha de fin inclusiva en formato ISO (YYYY-MM-DD).",
+            "example": "2026-12-31"
+          },
+          {
+            "name": "tipoMovimiento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(IN|OUT)$",
+              "description": "Tipo de movimiento. Valores: IN (entrada), OUT (salida).",
+              "title": "Tipomovimiento"
+            },
+            "description": "Tipo de movimiento. Valores: IN (entrada), OUT (salida).",
+            "example": "OUT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta ejecutada. `data` puede ser una lista vacía cuando no hay registros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseContainer"
+                },
+                "example": {
+                  "status": "success",
+                  "timestamp": "2026-11-21T12:00:00Z",
+                  "count": 1,
+                  "data": [
+                    {
+                      "indicador": "valor real desde la fuente de datos"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos: fecha, mes, rango, enumeración o límites fuera de rango.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se encontró el recurso o el indicador solicitado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor. El detalle nunca expone credenciales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "La base de datos requerida no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseModel"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiResponseContainer": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Estado de la transacción de la API",
+            "default": "success",
+            "example": "success"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "Estampa de tiempo de ejecución UTC ISO 8601",
+            "example": "2026-09-24T00:00:00Z"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Número total de registros analíticos retornados",
+            "example": 3
+          },
+          "data": {
+            "items": {},
+            "type": "array",
+            "title": "Data",
+            "description": "Resultados procesados por la agregación de MongoDB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp",
+          "count",
+          "data"
+        ],
+        "title": "ApiResponseContainer",
+        "description": "Api response container.\n\nAttributes:\n    status: Estado de la transacción de la API\n    timestamp: Estampa de tiempo de ejecución UTC ISO 8601\n    count: Número total de registros analíticos retornados\n    data: Resultados procesados por la agregación de MongoDB"
+      },
+      "ErrorResponseModel": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Mensaje seguro de error. Nunca incluye credenciales ni cadenas de conexión.",
+            "example": "Parámetros inválidos: fechaHasta debe ser mayor o igual a fechaDesde"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponseModel",
+        "description": "Error response.\n\nAttributes:\n    detail: Mensaje seguro de error. Nunca incluye credenciales ni cadenas de conexión."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Productos",
+      "description": "📦 Indicadores analíticos de productos e inventario. Resúmenes por categoría, alertas de stock, rotación, valoración y distribución por origen."
+    },
+    {
+      "name": "Clientes",
+      "description": "👥 Indicadores analíticos de la cartera de clientes. KPIs generales, segmentación geográfica y por tipo comercial, y ranking de potencial."
+    },
+    {
+      "name": "Agroquímicos",
+      "description": "🌿 Indicadores analíticos del portafolio fitosanitario. Ranking de fabricantes, distribución por categoría, alertas SENASA, ingredientes activos y aplicaciones en campo."
+    },
+    {
+      "name": "Pedidos",
+      "description": "🛒 Indicadores analíticos de pedidos y cumplimiento. Historial transaccional por cliente con tasa de entrega y cancelación."
+    }
+  ]
+}

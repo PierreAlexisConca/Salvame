@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: anthonygala-08-configmap
+  namespace: anthonygala-08
+data:
+  # Configuración de la aplicación Spring WebFlux
+  SERVER_PORT: "8081"
+  SPRING_APPLICATION_NAME: "spring-webflux-nosql"
+  
+  # Configuración de Swagger/OpenAPI
+  SPRINGDOC_API_DOCS_ENABLED: "true"
+  SPRINGDOC_API_DOCS_PATH: "/api-docs"
+  SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+  SPRINGDOC_SWAGGER_UI_PATH: "/swagger-ui.html"

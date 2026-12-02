@@ -1,0 +1,157 @@
+
+# ================================================================
+# servicemonitors.yaml
+# ServiceMonitor para backend Spring Boot y analitico FastAPI
+# PodMonitor para Kafka (Strimzi ya crea los suyos, pero los
+# incluimos por si se usa la version simple sin nodeSelector)
+#
+# NOTA version red bloqueada:
+#   Los ServiceMonitors de cross-node NO funcionan cuando UDP 8472
+#   esta bloqueado. En ese caso Prometheus scrapeea por NodePort
+#   via additionalScrapeConfigs en values-prometheus.yaml.
+#   Estos ServiceMonitors son utiles en la version simple.
+# ================================================================
+
+# -- ServiceMonitor para Backend Spring Boot --------------------
+# Requiere que el Service tenga el label app: avsa-backend-19
+# y que el puerto se llame "http" (ver 04-backend-service.yml)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: avsa-backend-monitor
+  namespace: alexandraquispe-19
+  labels:
+    # Este label permite que Prometheus lo encuentre
+    release: kube-prometheus-stack
+    app: avsa-backend-19
+spec:
+  selector:
+    matchLabels:
+      app: avsa-backend-19
+  namespaceSelector:
+    matchNames:
+      - alexandraquispe-19
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s
+      scrapeTimeout: 10s
+
+---
+# -- ServiceMonitor para Backend Analitico FastAPI --------------
+# Requiere Service avsa-analitico-svc con label app: avsa-analitico-19
+# y puerto nombrado "http" apuntando al 8000
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: avsa-analitico-monitor
+  namespace: alexandraquispe-19
+  labels:
+    release: kube-prometheus-stack
+    app: avsa-analitico-19
+spec:
+  selector:
+    matchLabels:
+      app: avsa-analitico-19
+  namespaceSelector:
+    matchNames:
+      - alexandraquispe-19
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+
+---
+# -- PodMonitor para Kafka JMX (complementa el de Strimzi) -----
+# Strimzi crea automaticamente PodMonitors cuando metricsConfig
+# esta habilitado. Este es de respaldo / referencia.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: avsa-kafka-monitor
+  namespace: alexandraquispe-19
+  labels:
+    release: kube-prometheus-stack
+    app: avsa-kafka
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka
+  namespaceSelector:
+    matchNames:
+      - alexandraquispe-19
+  podMetricsEndpoints:
+    - port: tcp-prometheus
+      path: /metrics
+      interval: 15s
+
+---
+# -- PodMonitor para Kafka Exporter (lag y mensajes/s) ---------
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: avsa-kafka-exporter-monitor
+  namespace: alexandraquispe-19
+  labels:
+    release: kube-prometheus-stack
+    app: avsa-kafka
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka-exporter
+  namespaceSelector:
+    matchNames:
+      - alexandraquispe-19
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+
+---
+# -- PrometheusRule: alertas de CrashLoop y Kafka lag ----------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: avsa-alerts
+  namespace: alexandraquispe-19
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: avsa.pods
+      interval: 30s
+      rules:
+        # Alerta 1: Pod en CrashLoopBackOff
+        - alert: PodCrashLoopBackOff
+          expr: |
+            increase(kube_pod_container_status_restarts_total{
+              namespace="alexandraquispe-19"
+            }[5m]) > 3
+          for: 2m
+          labels:
+            severity: critical
+            namespace: alexandraquispe-19
+          annotations:
+            summary: "Pod {{ $labels.pod }} reiniciando con frecuencia"
+            description: >
+              El contenedor {{ $labels.container }} del pod {{ $labels.pod }}
+              ha reiniciado mas de 3 veces en 5 minutos.
+              Posible causa: OOMKilled o error de startup.
+
+        # Alerta 2: Kafka consumer lag alto
+        - alert: KafkaConsumerLagHigh
+          expr: |
+            sum(kafka_consumergroup_lag{
+              namespace="alexandraquispe-19"
+            }) by (consumergroup, topic) > 100
+          for: 3m
+          labels:
+            severity: warning
+            namespace: alexandraquispe-19
+          annotations:
+            summary: "Lag alto en topic {{ $labels.topic }}"
+            description: >
+              El consumer group {{ $labels.consumergroup }} tiene lag > 100
+              en el topic {{ $labels.topic }}.
+              Puede indicar que el consumidor no procesa rapido suficiente.

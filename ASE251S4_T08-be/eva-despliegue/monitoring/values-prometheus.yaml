@@ -1,0 +1,174 @@
+
+# ================================================================
+# values-prometheus.yaml
+# kube-prometheus-stack - version estable: 61.9.0
+# Estrategia: red entre nodos BLOQUEADA (UDP 8472 AWS Academy)
+#   -> Prometheus, Grafana, kube-state-metrics y node-exporter
+#      fijados al nodo avsa-role=monitoring (4to nodo t3.large)
+#   -> Las apps se scrapeean por IP_PRIVADA_NODO:NodePort
+#      usando additionalScrapeConfigs (no PodMonitor cross-node)
+# ================================================================
+
+# -- Prometheus --------------------------------------------------
+prometheus:
+  prometheusSpec:
+    # Retencion corta para ahorrar disco
+    retention: 24h
+    retentionSize: "4GB"
+
+    # Fijar al nodo de monitoreo
+    nodeSelector:
+      avsa-role: monitoring
+
+    tolerations: []
+
+    resources:
+      requests:
+        cpu: 150m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+    # Habilitar scrape de ServiceMonitors de cualquier namespace
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+
+    ruleSelectorNilUsesHelmValues: false
+
+    # Scrape configs adicionales para apps expuestas por NodePort
+    # El placeholder KAFKA_BOOTSTRAP_HOST se reemplaza por deploy-monitoring.sh
+    additionalScrapeConfigs:
+      - job_name: 'avsa-backend-nodeport'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_BACKEND:30019'
+        metrics_path: '/actuator/prometheus'
+        scrape_interval: 15s
+
+      - job_name: 'avsa-analitico-nodeport'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_ANALITICO:30008'
+        metrics_path: '/metrics'
+        scrape_interval: 15s
+
+      - job_name: 'kafka-exporter-nodeport'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_MONITORING:9308'
+        scrape_interval: 15s
+
+      - job_name: 'node-exporter-backend'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_BACKEND:9100'
+        scrape_interval: 15s
+
+      - job_name: 'node-exporter-analitico'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_ANALITICO:9100'
+        scrape_interval: 15s
+
+      - job_name: 'node-exporter-frontend'
+        static_configs:
+          - targets:
+              - 'IP_PRIVADA_FRONTEND:9100'
+        scrape_interval: 15s
+
+  service:
+    type: NodePort
+    nodePort: 30090
+
+# -- Grafana -----------------------------------------------------
+grafana:
+  nodeSelector:
+    avsa-role: monitoring
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+  adminPassword: ""  # Se inyecta via --set desde el script (variable GRAFANA_PASSWORD)
+
+  service:
+    type: NodePort
+    nodePort: 30300
+
+  grafana.ini:
+    server:
+      root_url: "%(protocol)s://%(domain)s:30300/"
+    auth.anonymous:
+      enabled: false
+
+  persistence:
+    enabled: false  # Sin PVC para simplificar
+
+  sidecar:
+    dashboards:
+      enabled: true
+    datasources:
+      enabled: true
+
+# -- Alertmanager ------------------------------------------------
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector:
+      avsa-role: monitoring
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+
+# -- kube-state-metrics ------------------------------------------
+kube-state-metrics:
+  nodeSelector:
+    avsa-role: monitoring
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# -- node-exporter -----------------------------------------------
+# DaemonSet: se ejecuta en TODOS los nodos
+# El puerto 9100 debe estar abierto en Security Group (intra-VPC)
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 30m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+# -- Deshabilitar componentes que no existen en k3s --------------
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# k3s expone estas metricas desde el apiserver directamente
+kubeApiserver:
+  enabled: true
+kubelet:
+  enabled: true

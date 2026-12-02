@@ -1,0 +1,88 @@
+export const colors = {
+  background:     '#0b1220',
+  surface:        '#131c2e',
+  surfaceAlt:     '#0f1725',
+  surfaceRaised:  '#1a2438',
+  border:         '#263449',
+  borderLight:    '#1e293b',
+  textPrimary:    '#f1f5f9',
+  textSecondary:  '#94a3b8',
+  textMuted:      '#64748b',
+  primary:        '#10b981',
+  primaryDark:    '#059669',
+  primaryLight:   '#34d399',
+  success:        '#10b981',
+  warning:        '#f59e0b',
+  error:          '#f43f5e',
+  errorBg:        '#1c0a0e',
+  errorBorder:    '#2b030eff',
+  errorText:      '#fda4af',
+  info:           '#3b82f6',
+  warningBg:      '#1c1204',
+  warningBorder:  '#78350f',
+  infoBg:         '#0c1a2e',
+  infoBorder:     '#1d4ed8',
+  successBg:      '#052e16',
+  successBorder:  '#166534',
+
+  // Categorías de agroquímico (mismo mapeo que el frontend web).
+  categoryInsecticide: '#f59e0b',
+  categoryFungicide:   '#a855f7',
+  categoryHerbicide:   '#f43f5e',
+  categoryFertilizer:  '#10b981',
+  categoryBiostimulant:'#22d3ee',
+  categoryOther:       '#3b82f6',
+
+  // Reportes, importación y exportación
+  bluePrimary:        '#2563EB',
+  blueLight:          '#EFF6FF',
+  blueBorder:         '#BFDBFE',
+  blueDark:           '#1E40AF',
+  greenSuccess:       '#16A34A',
+  redDanger:          '#DC2626',
+  orangeAlert:        '#FF6B35',
+  amberWarning:       '#D97706',
+  purpleAccent:       '#7C3AED',
+  tealAccent:         '#0D9488',
+  grayMuted:          '#666666',
+  // HTML/PDF embebido (import-export)
+  reportAccent:       '#2563EB',
+  reportMuted:        '#666666',
+  reportBorder:       '#DDDDDD',
+  reportRowAlt:       '#F9F9F9',
+  slateBorder:        '#CBD5E1',
+  slateBorderLight:   '#E2E8F0',
+  slateBgLight:       '#F8FAFC',
+  slateBgAlt:         '#F1F5F9',
+  slateBgMuted:       '#F3F4F6',
+  slateBgSubtle:      '#F9FAFB',
+  slateTextDark:      '#0F172A',
+  slateTextHeading:   '#1E293B',
+  slateTextBody:      '#334155',
+  slateTextSecondary: '#475569',
+  slateTextMuted:     '#64748B',
+
+  // PDF e informes
+  pdfHeader:          '#1E293B',
+  pdfSubheader:       '#475569',
+  pdfDate:            '#64748B',
+  pdfStatBg:          '#F1F5F9',
+  pdfStatText:        '#0F172A',
+
+  // Configuración de la aplicación (tokens para app.json y tema global)
+  appSplashBg:        '#0F172A',
+  appAdaptiveIconBg:  '#E6F4FE',
+  appNotificationColor: '#FF6B35',
+
+  overlay:        'rgba(2, 6, 16, 0.72)',
+  overlayMedium:  'rgba(0, 0, 0, 0.6)',
+  overlayLight:   'rgba(0, 0, 0, 0.5)',
+  transparent:    'transparent',
+  white:          '#ffffff',
+  black:          '#000000',
+  shadowDark:     '#000000',
+} as const;
+
+export type ColorName = keyof typeof colors;
+
+export default colors;

@@ -1,0 +1,52 @@
+# ================================================================
+# Kubernetes Deployment — Backend Analítico AVSA (FastAPI + Uvicorn)
+# Imagen: alexandraquispe/avsa-analytics:latest
+# Nodo dedicado: avsa-role=analitico
+# Puerto: 8000
+# ================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: avsa-analitico-19
+  namespace: alexandraquispe-19
+  labels:
+    app: avsa-analitico-19
+    component: backend-analitico-python
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: avsa-analitico-19
+  template:
+    metadata:
+      labels:
+        app: avsa-analitico-19
+        component: backend-analitico-python
+    spec:
+      nodeSelector:
+        avsa-role: analitico
+      containers:
+        - name: avsa-analitico
+          image: alexandraquispe/avsa-analytics:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - secretRef:
+                name: avsa-analitico-secret
+            - configMapRef:
+                name: avsa-analitico-configmap
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

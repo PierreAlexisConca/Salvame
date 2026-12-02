@@ -1,0 +1,78 @@
+# CI/CD Pipeline for Docker Hub Integration
+# Project: ASE251S4_T08_ba - Backend Analítico
+# Purpose: Verify routes and quality checks before building and publishing the image.
+
+name: Docker Hub - Alexandra Quispe
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
+  schedule:
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Test gate - routes before integration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run quality checks
+        run: python scripts/quality_runner.py
+
+      - name: Run route and unit tests with pytest
+        run: |
+          pytest tests/ -v --tb=short -m unit --junitxml=/tmp/pytest-results.xml
+        continue-on-error: false
+
+      - name: Upload test results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-route-results
+          path: /tmp/pytest-results.xml
+
+  dockerhub:
+    name: Build and Push Docker Image
+    needs: tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME_ALEXANDRAQUISPE }}
+          password: ${{ secrets.DOCKERHUB_TOKEN_ALEXANDRAQUISPE }}
+
+      - name: Build and Push Docker Image to Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME_ALEXANDRAQUISPE }}/avsa-analytics:latest
+            ${{ secrets.DOCKERHUB_USERNAME_ALEXANDRAQUISPE }}/avsa-analytics:1.0
+            ${{ secrets.DOCKERHUB_USERNAME_ALEXANDRAQUISPE }}/avsa-analytics:${{ github.sha }}

@@ -1,0 +1,104 @@
+
+# ================================================================
+# values-prometheus-simple.yaml
+# Version SIMPLE: usar cuando UDP 8472 SI funciona entre nodos
+# (red de pods normal, ServiceMonitor/PodMonitor funcionan)
+# kube-prometheus-stack version: 61.9.0
+# ================================================================
+
+# -- Prometheus --------------------------------------------------
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    retentionSize: "4GB"
+
+    resources:
+      requests:
+        cpu: 150m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+
+  service:
+    type: NodePort
+    nodePort: 30090
+
+# -- Grafana -----------------------------------------------------
+grafana:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+  adminPassword: ""  # Se inyecta via --set desde el script
+
+  service:
+    type: NodePort
+    nodePort: 30300
+
+  persistence:
+    enabled: false
+
+  sidecar:
+    dashboards:
+      enabled: true
+    datasources:
+      enabled: true
+
+# -- Alertmanager ------------------------------------------------
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+
+# -- kube-state-metrics ------------------------------------------
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# -- node-exporter -----------------------------------------------
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 30m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+# -- Deshabilitar componentes que no existen en k3s --------------
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+kubeApiserver:
+  enabled: true
+kubelet:
+  enabled: true

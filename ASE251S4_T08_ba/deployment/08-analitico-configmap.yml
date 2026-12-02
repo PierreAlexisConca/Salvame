@@ -1,0 +1,30 @@
+# ================================================================
+# Kubernetes ConfigMap — Backend Analítico AVSA (FastAPI)
+# REEMPLAZAR antes de despliegue (el deploy.sh lo hace automático):
+#   IP_PRIVADA_RDS → IP privada del RDS (obtener con nslookup)
+# ================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: avsa-analitico-configmap
+  namespace: alexandraquispe-19
+  labels:
+    app: avsa-analitico-19
+data:
+  PORT: "8000"
+  API_PREFIX: "/api/v1"
+  DATABASE_NAME: "db_agrochemicals"
+  APP_NAME: "Backend Analitico AVSA"
+  APP_VERSION: "1.0.0"
+  SQLSERVER_ENABLED: "true"
+  SQLSERVER_HOST: "IP_PRIVADA_RDS"
+  SQLSERVER_PORT: "1433"
+  SQLSERVER_DATABASE: "avsa_db"
+  SQLSERVER_USER: "sa"
+  SQLSERVER_DRIVER: "ODBC Driver 18 for SQL Server"
+  SQLSERVER_TIMEOUT: "5"
+  SQLSERVER_ORDERS_TABLE: "customer_orders_s4"
+  SQLSERVER_MOVEMENTS_TABLE: "product_stock_movements"
+  # Bootstrap Kafka: deploy.sh reemplaza KAFKA_BOOTSTRAP_PLACEHOLDER con sed
+  KAFKA_BOOTSTRAP: "KAFKA_BOOTSTRAP_PLACEHOLDER"
+  KAFKA_CONSUMER_GROUP: "avsa-analitico-group"

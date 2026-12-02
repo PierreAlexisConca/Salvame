@@ -1,0 +1,26 @@
+spring:
+  r2dbc:
+    # The current r2dbc-mssql driver registers the "sqlserver" scheme.
+    url: r2dbc:sqlserver://localhost:1433/avsa_db?trustServerCertificate=true
+    # The smoke test must not open a connection while the context starts.
+    pool:
+      enabled: false
+      initial-size: 0
+      max-size: 1
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/avsa_test
+
+# Startup runners are exercised separately; the smoke test only wires the context.
+avsa:
+  seeding:
+    enabled: false
+  mongo:
+    initializer:
+      enabled: false
+
+logging:
+  level:
+    io.r2dbc: WARN
+    org.springframework.data.r2dbc: WARN
+    org.springframework.r2dbc: WARN
